@@ -1,29 +1,67 @@
-Working in a command line environment is recommended for ease of use with git and dvc. If on Windows, WSL1 or 2 is recommended.
+# Deploying a Machine Learning Model with FastAPI
 
-# Environment Set up (pip or conda)
-* Option 1: use the supplied file `environment.yml` to create a new environment with conda
-* Option 2: use the supplied file `requirements.txt` to create a new environment with pip
-    
-## Repositories
-* Create a directory for the project and initialize git.
-    * As you work on the code, continually commit changes. Trained models you want to use in production must be committed to GitHub.
-* Connect your local git repo to GitHub.
-* Setup GitHub Actions on your repo. You can use one of the pre-made GitHub Actions if at a minimum it runs pytest and flake8 on push and requires both to pass without error.
-    * Make sure you set up the GitHub Action to have the same version of Python as you used in development.
+A census income classifier (`>50K` or `<=50K`) that is trained, unit tested, checked by GitHub Actions on every push and served with FastAPI.
 
-# Data
-* Download census.csv and commit it to dvc.
-* This data is messy, try to open it in pandas and see what you get.
-* To clean it, use your favorite text editor to remove all spaces.
+## Project layout
 
-# Model
-* Using the starter code, write a machine learning model that trains on the clean data and saves the model. Complete any function that has been started.
-* Write unit tests for at least 3 functions in the model code.
-* Write a function that outputs the performance of the model on slices of the data.
-    * Suggestion: for simplicity, the function can just output the performance on slices of just the categorical features.
-* Write a model card using the provided template.
+| Path | What it is |
+|---|---|
+| `data/census.csv` | Cleaned UCI Adult census data (no spaces after commas) |
+| `ml/data.py` | `process_data` (one-hot encoding and label binarizing) and `apply_label` |
+| `ml/model.py` | `train_model`, `inference`, `compute_model_metrics`, `save_model`, `load_model`, `performance_on_categorical_slice` |
+| `train_model.py` | Loads the data, makes a stratified 80/20 split, trains and saves the model, encoder and label binarizer, prints test metrics and writes `slice_output.txt` |
+| `model/` | Saved `model.pkl`, `encoder.pkl` and `lb.pkl` used by the API |
+| `slice_output.txt` | Precision, recall and F1 for every value of every categorical feature |
+| `model_card.md` | Model card with metrics, limits and ethical notes |
+| `main.py` | FastAPI app: `GET /` returns a welcome message, `POST /data/` returns a prediction |
+| `local_api.py` | Sends the GET and POST requests to the running API and prints status codes and results |
+| `test_ml.py` | 10 pytest tests for the data, model functions, slice metrics and API |
+| `.github/workflows/manual.yml` | CI: flake8 and pytest on every push to `main` |
+| `screenshots/` | `continuous_integration.png`, `unit_test.png`, `local_api.png` |
 
-# API Creation
-*  Create a RESTful API using FastAPI this must implement:
-    * GET on the root giving a welcome message.
-    * POST that does model inference.
+## Setup
+
+```
+python3.12 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Train the model
+
+```
+python train_model.py
+```
+
+Test-set result: Precision 0.7920, Recall 0.5925, F1 0.6779.
+
+## Run the tests and the linter
+
+```
+pytest test_ml.py -v
+flake8 .
+```
+
+flake8 settings are in `setup.cfg`.
+
+## Run the API locally
+
+Terminal 1:
+
+```
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal 2:
+
+```
+python local_api.py
+```
+
+Expected output: status 200 with the welcome message for the GET, then status 200 with `<=50K` for the sample record in the POST. Interactive docs are at `http://127.0.0.1:8000/docs`.
+
+## Screenshots
+
+- `screenshots/continuous_integration.png`: the GitHub Actions run with flake8 and pytest passing
+- `screenshots/unit_test.png`: `pytest test_ml.py -v` with all tests passing
+- `screenshots/local_api.png`: `local_api.py` output against the running API
