@@ -1,5 +1,7 @@
 # Deploying a Machine Learning Model with FastAPI
 
+[![Python CI](https://github.com/Khavion/Deploying-a-Scalable-ML-Pipeline-with-FastAPI/actions/workflows/manual.yml/badge.svg)](https://github.com/Khavion/Deploying-a-Scalable-ML-Pipeline-with-FastAPI/actions/workflows/manual.yml)
+
 A census income classifier (`>50K` or `<=50K`) that is trained, unit tested, checked by GitHub Actions on every push and served with FastAPI.
 
 ## Project layout
